@@ -1,0 +1,106 @@
+# gazebo_bridge.yaml
+# =====================================================================
+# ROS ↔ Gazebo Harmonic topic bridge configuration.
+# Used by: ros2 run ros_gz_bridge parameter_bridge
+#
+# ── WHY THE ORIGINAL BROKE ───────────────────────────────────────────
+# 1. cmd_vel: gz-sim-diff-drive-system defaults to publishing/subscribing
+#    on /model/my_robot/cmd_vel, NOT /cmd_vel.  The plugin now has an
+#    explicit <topic>/cmd_vel</topic> tag (mobile_base_gazebo.xacro) so
+#    this entry is correct.
+#
+# 2. Arm joints: were never bridged at all.  Added below.
+#    Each gz-sim-joint-position-controller-system plugin now has an
+#    explicit <topic> tag (arm_gazebo.xacro) matching the entries here.
+#
+# 3. World name: changed from "test_world" → "strawberry_farm" to match
+#    the new SDF.  Affects the joint_state topic path.
+#
+# Direction key:
+#   GZ_TO_ROS     : Gazebo → ROS  (sensor data, odometry, joint states)
+#   ROS_TO_GZ     : ROS → Gazebo  (velocity commands, joint commands)
+#   BIDIRECTIONAL : both directions
+# =====================================================================
+
+# ── Velocity command (ROS → Gazebo) ──────────────────────────────────
+# DiffDrive plugin now has <topic>/cmd_vel</topic> → matches here.
+- ros_topic_name: "/cmd_vel"
+  gz_topic_name:  "/cmd_vel"
+  ros_type_name:  "geometry_msgs/msg/Twist"
+  gz_type_name:   "gz.msgs.Twist"
+  direction: ROS_TO_GZ
+
+# ── Odometry (Gazebo → ROS) ───────────────────────────────────────────
+# DiffDrive plugin now has <odom_topic>/odom</odom_topic> → matches here.
+- ros_topic_name: "/odom"
+  gz_topic_name:  "/odom"
+  ros_type_name:  "nav_msgs/msg/Odometry"
+  gz_type_name:   "gz.msgs.Odometry"
+  direction: GZ_TO_ROS
+
+# ── TF odom → base_footprint (Gazebo → ROS) ──────────────────────────
+# DiffDrive plugin now has <tf_topic>/tf</tf_topic> → matches here.
+- ros_topic_name: "/tf"
+  gz_topic_name:  "/tf"
+  ros_type_name:  "tf2_msgs/msg/TFMessage"
+  gz_type_name:   "gz.msgs.Pose_V"
+  direction: GZ_TO_ROS
+
+# ── Joint states — wheels + arm (Gazebo → ROS) ───────────────────────
+# JointStatePublisher defaults to /world/{name}/model/{name}/joint_state.
+# World is now "strawberry_farm".
+- ros_topic_name: "/joint_states"
+  gz_topic_name:  "/world/strawberry_farm/model/my_robot/joint_state"
+  ros_type_name:  "sensor_msgs/msg/JointState"
+  gz_type_name:   "gz.msgs.Model"
+  direction: GZ_TO_ROS
+
+# ── Arm joint position commands (ROS → Gazebo) ───────────────────────
+# JointPositionController plugins each have explicit <topic> tags
+# (arm_gazebo.xacro).  Publish std_msgs/Float64 from ROS; the bridge
+# converts to gz.msgs.Double which the controller consumes.
+
+- ros_topic_name: "/waist_joint/cmd_pos"
+  gz_topic_name:  "/waist_joint/cmd_pos"
+  ros_type_name:  "std_msgs/msg/Float64"
+  gz_type_name:   "gz.msgs.Double"
+  direction: ROS_TO_GZ
+
+- ros_topic_name: "/shoulder_joint/cmd_pos"
+  gz_topic_name:  "/shoulder_joint/cmd_pos"
+  ros_type_name:  "std_msgs/msg/Float64"
+  gz_type_name:   "gz.msgs.Double"
+  direction: ROS_TO_GZ
+
+- ros_topic_name: "/elbow_joint/cmd_pos"
+  gz_topic_name:  "/elbow_joint/cmd_pos"
+  ros_type_name:  "std_msgs/msg/Float64"
+  gz_type_name:   "gz.msgs.Double"
+  direction: ROS_TO_GZ
+
+- ros_topic_name: "/wrist_joint/cmd_pos"
+  gz_topic_name:  "/wrist_joint/cmd_pos"
+  ros_type_name:  "std_msgs/msg/Float64"
+  gz_type_name:   "gz.msgs.Double"
+  direction: ROS_TO_GZ
+
+# ── Camera image (Gazebo → ROS) ───────────────────────────────────────
+- ros_topic_name: "/camera/image_raw"
+  gz_topic_name:  "/camera/image_raw"
+  ros_type_name:  "sensor_msgs/msg/Image"
+  gz_type_name:   "gz.msgs.Image"
+  direction: GZ_TO_ROS
+
+# ── Camera info (Gazebo → ROS) ───────────────────────────────────────
+- ros_topic_name: "/camera/camera_info"
+  gz_topic_name:  "/camera/camera_info"
+  ros_type_name:  "sensor_msgs/msg/CameraInfo"
+  gz_type_name:   "gz.msgs.CameraInfo"
+  direction: GZ_TO_ROS
+
+# ── Clock (Gazebo → ROS) — required for use_sim_time: true ───────────
+- ros_topic_name: "/clock"
+  gz_topic_name:  "/clock"
+  ros_type_name:  "rosgraph_msgs/msg/Clock"
+  gz_type_name:   "gz.msgs.Clock"
+  direction: GZ_TO_ROS

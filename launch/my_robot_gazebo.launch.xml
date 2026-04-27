@@ -1,0 +1,70 @@
+<launch>
+  <!--
+    my_robot_gazebo.launch.xml
+    ==========================
+    Launches:
+      1. robot_state_publisher  — parses Xacro → robot_description param
+      2. gz_sim                 — Gazebo Harmonic with strawberry farm world
+      3. ros_gz_sim create      — spawns the robot from robot_description
+      4. ros_gz_bridge          — bridges ROS ↔ Gazebo topics
+      5. rviz2 (optional)       — visualisation
+
+    YAML-parsing-error fix
+    ──────────────────────
+    The $(command 'xacro ...') substitution runs at *launch time*, after
+    the XML itself has been parsed.  The resulting URDF string is passed
+    directly to robot_state_publisher as a string parameter.  Declaring
+    type="str" is required to prevent the launch system from trying to
+    interpret the XML blob as a YAML scalar (which breaks on '<', '&', etc.).
+  -->
+
+  <!-- ── Arguments ──────────────────────────────────────────────────── -->
+  <arg name="use_rviz" default="true"
+       description="Launch RViz for robot visualisation" />
+
+  <!-- ── Path variables ────────────────────────────────────────────── -->
+  <let name="urdf_path"
+       value="$(find-pkg-share my_robot_description)/urdf/my_robot.urdf.xacro" />
+  <let name="bridge_config_path"
+       value="$(find-pkg-share my_robot_bringup)/config/gazebo_bridge.yaml" />
+  <let name="rviz_config_path"
+       value="$(find-pkg-share my_robot_description)/rviz/urdf_config.rviz" />
+  <let name="world_path"
+       value="$(find-pkg-share my_robot_bringup)/worlds/strawberry_farm.sdf" />
+
+  <!-- ── 1. Robot State Publisher ──────────────────────────────────────
+       type="str" is CRITICAL — it prevents pyyaml from trying to parse
+       the URDF XML as a YAML value (which crashes on '<' characters).   -->
+  <node pkg="robot_state_publisher" exec="robot_state_publisher"
+        output="screen" name="robot_state_publisher">
+    <param name="robot_description"
+           value="$(command 'xacro $(var urdf_path)')"
+           type="str" />
+    <param name="use_sim_time" value="true" />
+  </node>
+
+  <!-- ── 2. Gazebo Harmonic (gz_sim) ───────────────────────────────────
+       -r  : run immediately (don't pause on startup)
+       -v4 : verbose level 4 — prints plugin load errors to terminal    -->
+  <include file="$(find-pkg-share ros_gz_sim)/launch/gz_sim.launch.py">
+    <arg name="gz_args" value="$(var world_path) -r -v4" />
+  </include>
+
+  <!-- ── 3. Spawn robot into Gazebo ────────────────────────────────────
+       Reads from the /robot_description ROS topic published by step 1.
+       -z 0.12 : spawn slightly above ground so wheels don't clip.      -->
+  <node pkg="ros_gz_sim" exec="create" output="screen"
+        args="-topic robot_description -name my_robot -z 0.12" />
+
+  <!-- ── 4. ROS ↔ Gazebo bridge ────────────────────────────────────── -->
+  <node pkg="ros_gz_bridge" exec="parameter_bridge" output="screen"
+        name="ros_gz_bridge">
+    <param name="config_file" value="$(var bridge_config_path)" />
+  </node>
+
+  <!-- ── 5. RViz (optional) ────────────────────────────────────────── -->
+  <node pkg="rviz2" exec="rviz2" output="screen" name="rviz2"
+        args="-d $(var rviz_config_path)"
+        if="$(var use_rviz)" />
+
+</launch>

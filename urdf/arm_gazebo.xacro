@@ -1,0 +1,105 @@
+<?xml version="1.0"?>
+<!--
+  arm_gazebo.xacro  —  Gazebo Harmonic integration for 4-DOF arm
+  ================================================================
+  FIX (was broken):
+    gz-sim-joint-position-controller-system, when NO <topic> is given,
+    defaults to:  /model/{modelName}/joint/{jointName}/cmd_pos
+
+    None of these topics were listed in gazebo_bridge.yaml at all, so
+    arm joint commands published from ROS were silently discarded.
+
+    FIXED by:
+      1. Adding explicit <topic> tags with short predictable names.
+      2. Adding matching ROS_TO_GZ bridge entries in gazebo_bridge.yaml.
+
+  ROS command topics (publish std_msgs/Float64 to these):
+    /waist_joint/cmd_pos
+    /shoulder_joint/cmd_pos
+    /elbow_joint/cmd_pos
+    /wrist_joint/cmd_pos
+-->
+<robot xmlns:xacro="http://www.ros.org/wiki/xacro">
+
+    <!-- ── DOF 1: Waist (Z-axis yaw) ─────────────────────────────── -->
+    <gazebo>
+        <plugin
+            filename="gz-sim-joint-position-controller-system"
+            name="gz::sim::systems::JointPositionController">
+            <joint_name>waist_joint</joint_name>
+            <!-- FIXED: explicit topic pinned to match bridge YAML -->
+            <topic>/waist_joint/cmd_pos</topic>
+            <p_gain>8.0</p_gain>
+            <i_gain>0.1</i_gain>
+            <d_gain>0.5</d_gain>
+            <i_max>1.0</i_max>
+            <i_min>-1.0</i_min>
+            <cmd_max>100.0</cmd_max>
+            <cmd_min>-100.0</cmd_min>
+        </plugin>
+    </gazebo>
+
+    <!-- ── DOF 2: Shoulder (Y-axis pitch) ────────────────────────── -->
+    <gazebo>
+        <plugin
+            filename="gz-sim-joint-position-controller-system"
+            name="gz::sim::systems::JointPositionController">
+            <joint_name>shoulder_joint</joint_name>
+            <topic>/shoulder_joint/cmd_pos</topic>
+            <p_gain>10.0</p_gain>
+            <i_gain>0.1</i_gain>
+            <d_gain>0.5</d_gain>
+            <i_max>1.0</i_max>
+            <i_min>-1.0</i_min>
+            <cmd_max>100.0</cmd_max>
+            <cmd_min>-100.0</cmd_min>
+        </plugin>
+    </gazebo>
+
+    <!-- ── DOF 3: Elbow (Y-axis pitch) ───────────────────────────── -->
+    <gazebo>
+        <plugin
+            filename="gz-sim-joint-position-controller-system"
+            name="gz::sim::systems::JointPositionController">
+            <joint_name>elbow_joint</joint_name>
+            <topic>/elbow_joint/cmd_pos</topic>
+            <p_gain>6.0</p_gain>
+            <i_gain>0.05</i_gain>
+            <d_gain>0.3</d_gain>
+            <i_max>1.0</i_max>
+            <i_min>-1.0</i_min>
+            <cmd_max>100.0</cmd_max>
+            <cmd_min>-100.0</cmd_min>
+        </plugin>
+    </gazebo>
+
+    <!-- ── DOF 4: Wrist (Y-axis pitch) ───────────────────────────── -->
+    <gazebo>
+        <plugin
+            filename="gz-sim-joint-position-controller-system"
+            name="gz::sim::systems::JointPositionController">
+            <joint_name>wrist_joint</joint_name>
+            <topic>/wrist_joint/cmd_pos</topic>
+            <p_gain>4.0</p_gain>
+            <i_gain>0.05</i_gain>
+            <d_gain>0.2</d_gain>
+            <i_max>1.0</i_max>
+            <i_min>-1.0</i_min>
+            <cmd_max>100.0</cmd_max>
+            <cmd_min>-100.0</cmd_min>
+        </plugin>
+    </gazebo>
+
+    <!-- ── Joint state publisher for all four arm joints ─────────── -->
+    <gazebo>
+        <plugin
+            filename="gz-sim-joint-state-publisher-system"
+            name="gz::sim::systems::JointStatePublisher">
+            <joint_name>waist_joint</joint_name>
+            <joint_name>shoulder_joint</joint_name>
+            <joint_name>elbow_joint</joint_name>
+            <joint_name>wrist_joint</joint_name>
+        </plugin>
+    </gazebo>
+
+</robot>
